@@ -1,5 +1,51 @@
 # ROS 2 PBFT Emergency Stop Simulator
 
+## English overview
+
+A ROS 2 implementation of **Practical Byzantine Fault Tolerance (PBFT)** used to reach a distributed, fault-tolerant decision on activating a vehicle **emergency stop**. A group of replica nodes agrees on the safety decision even when some of them send wrong, conflicting, delayed or no messages, or when the primary replica itself is faulty.
+
+> Developed as a university course project for education and research. It is a simulator, not a safety-certified implementation, and is not intended to control a real vehicle.
+
+**What is implemented**
+
+- Full PBFT message flow: `REQUEST` → `PRE-PREPARE` → `PREPARE` → `COMMIT` → decision, with quorums of `2f` PREPARE and `2f + 1` COMMIT messages.
+- Configurable number of replicas with a check of `n >= 3f + 1` (default `n = 4`, `f = 1`).
+- **View change** with `VIEW-CHANGE` / `NEW-VIEW` messages, automatic election of a new primary (`primary = view mod n`) and carry-over of prepared requests.
+- Message validation: request digest, sender identity, view and sequence number, duplicate detection, buffering of early messages.
+- **14 configurable Byzantine behaviours**, including `silent`, `equivocation`, `bad_digest`, `wrong_value`, `skip_commit`, `delayed_prepare` and a faulty primary that never sends `PRE-PREPARE`.
+- A **safety supervisor** with fail-safe behaviour that acts on the agreed decision.
+- Automated scenario tests from the CLI, a **web test console** (FastAPI) for configuring and running scenarios, and ROS 2 package tests (flake8, pep257, configuration and condition tests).
+- A **performance monitor** that records request-to-decision latency, view-change duration and message counts to CSV, JSONL and Markdown.
+
+**Measured locally** (`n = 4`, `f = 1`; results depend on the machine and ROS 2 setup and are not a real-time guarantee):
+
+| Scenario | Final view | Request-to-decision | View change | Messages |
+| --- | ---: | ---: | ---: | ---: |
+| Normal consensus | 0 | 33.6 ms | – | 10 |
+| Primary recovery | 1 | 385.3 ms | 8.6 ms | 14 |
+
+**Quick start** (ROS 2 Jazzy):
+
+```bash
+mkdir -p ~/pbft_ws/src && cd ~/pbft_ws/src
+git clone https://github.com/Mackooo99/ros2-pbft-emergency-stop.git
+cd ~/pbft_ws
+source /opt/ros/jazzy/setup.bash
+rosdep install --from-paths src --ignore-src -r -y
+colcon build --symlink-install
+source install/setup.bash
+```
+
+Launch commands for each scenario, the web console, the test suite and the performance monitor are documented in the Serbian sections below.
+
+**Known limitations:** messages are not cryptographically signed, the monitor is a trusted component, one client request is handled at a time, replica state is not persisted, and the system is not formally verified.
+
+**Tech:** ROS 2 (rclpy), Python, custom ROS 2 interfaces, FastAPI, pytest.
+
+---
+
+*Dokumentacija na srpskom:*
+
 ROS 2 simulator Practical Byzantine Fault Tolerance algoritma za donošenje distribuirane odluke o aktiviranju emergency stop funkcije.
 
 Projekat prikazuje kako više ROS 2 čvorova može da postigne saglasnost o bezbednosnoj odluci čak i kada se deo čvorova ponaša neispravno ili zlonamerno. Pored osnovnog PBFT toka, implementirani su različiti vizantijski scenariji, promena primarne replike, automatsko testiranje, web konzola i merenje performansi sistema.
